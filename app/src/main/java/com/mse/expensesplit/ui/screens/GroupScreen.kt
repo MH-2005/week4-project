@@ -239,14 +239,27 @@ private fun ReceiptSection(group: Group) {
     val nameOf: (String) -> String = { id -> group.members.firstOrNull { it.id == id }?.name ?: "?" }
 
     group.expenses.forEach { expense ->
-        Column(modifier = Modifier.testTag("receiptRow")) {
-            Text(
-                "${expense.title}: ${formatTomans(expense.amount)}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
-                style = MaterialTheme.typography.bodyMedium
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("receiptRow"),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "${expense.title}: ${formatTomans(expense.amount)}",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            SecondaryButton(
+                text = "Remove",
+                onClick = { GroupStore.removeExpense(group.id, expense.id) },
+                modifier = Modifier.testTag("removeExpense_${expense.id}")
             )
         }
     }
