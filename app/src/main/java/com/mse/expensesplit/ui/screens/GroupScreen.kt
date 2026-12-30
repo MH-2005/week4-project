@@ -33,6 +33,7 @@ import com.mse.expensesplit.data.ExpenseErrors
 import com.mse.expensesplit.data.ExpenseValidator
 import com.mse.expensesplit.data.Group
 import com.mse.expensesplit.data.GroupStore
+import com.mse.expensesplit.data.MemberBalanceCalculator
 import com.mse.expensesplit.data.SettlementCalculator
 import com.mse.expensesplit.ui.components.NumberInput
 import com.mse.expensesplit.ui.components.PrimaryButton
@@ -270,6 +271,29 @@ private fun ReceiptSection(group: Group) {
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     )
 
+    Text("Net balances", style = MaterialTheme.typography.titleSmall)
+    val netBalances = MemberBalanceCalculator.calculateNetBalances(group.members, group.expenses)
+    group.members.forEach { member ->
+        val net = netBalances[member.id] ?: 0L
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("netBalanceRow"),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(member.name, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                formatSignedTomans(net),
+                color = when {
+                    net > 0L -> MaterialTheme.colorScheme.primary
+                    net < 0L -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+    }
+
     Text("Who pays whom", style = MaterialTheme.typography.titleSmall)
     val transfers = SettlementCalculator.calculateTransfers(group.members, group.expenses)
     if (transfers.isEmpty()) {
@@ -302,3 +326,6 @@ private fun FieldError(message: String?, tag: String) {
 }
 
 private fun formatTomans(amount: Long): String = String.format(Locale.US, "%,d tomans", amount)
+
+private fun formatSignedTomans(amount: Long): String =
+    if (amount > 0L) "+${formatTomans(amount)}" else formatTomans(amount)
