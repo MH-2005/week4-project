@@ -5,7 +5,10 @@ data class ExpenseErrors(
     val amount: String? = null,
     val payer: String? = null,
     val participants: String? = null
-)
+) {
+    val isValid: Boolean
+        get() = title == null && amount == null && payer == null && participants == null
+}
 
 object ExpenseValidator {
     fun validate(
@@ -16,9 +19,21 @@ object ExpenseValidator {
         members: List<Member>
     ): ExpenseErrors {
         val memberIds = members.map { it.id }.toSet()
+        val amount = amountText.toLongOrNull()
         return ExpenseErrors(
-            amount = if (amountText.toLongOrNull() == 0L) "The amount must be more than zero." else null,
-            participants = if (participantIds.none { it in memberIds }) "Choose at least one participant." else null
+            title = if (title.isBlank()) "Enter a title." else null,
+            amount = when {
+                amountText.isBlank() -> "Enter an amount."
+                amount == null -> "Enter a whole number of tomans."
+                amount <= 0L -> "The amount must be more than zero."
+                else -> null
+            },
+            payer = if (payerId == null || payerId !in memberIds) "Choose who paid." else null,
+            participants = when {
+                participantIds.isEmpty() -> "Choose at least one participant."
+                participantIds.any { it !in memberIds } -> "All participants must belong to the group."
+                else -> null
+            }
         )
     }
 }
